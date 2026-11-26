@@ -98,6 +98,16 @@ The user draws on the render (Annotate on the left rail or `n`, then pen `p`, ar
 - STL from a CAD export may be several overlapping shells. Split it per shell (`ref_bodies/`) and compare with `armenscad voxcmp port.stl ref.stl`, which counts overlapping shells once (if the numbers look impossible, run it reference-vs-reference first; see lessons.md). Mesh booleans on such a file lie.
 - Photos: scale off a known dimension, say so in the comment, and ask for calipers.
 
+## Shaping against a reference mesh
+
+When a part has to fit, sit flush with, or replace something on a scan or downloaded mesh, measure the mesh; don't judge by eye and don't ask the user to nudge it with the gizmo. Worked example and the probing snippet: "Shaping a part against a reference mesh" in `docs/lessons.md`.
+
+1. Settle the goal first, in the user's words: **flush** (fit the part's face to the reference's), **cover** (the part swallows a reference feature: build an envelope with a named margin) or **clear** (stay out of it). They need different checks.
+2. Seat before shape. Fit the placement numerically (sample the reference along the mating edge, least-squares the pose with the constrained end held), write it to the scene, then shape whatever hangs off the part. Numbers copied from the reference into a part's frame depend on that seat; say so in the comment.
+3. Probe with ray casts in the viewer tab (THREE.Raycaster on `window.viewer.scene.scene`), along every axis the feature is seen from. Height maps from mesh vertices miss flat faces, and a view from above misses bulges below an edge.
+4. Check with the same rays against both meshes: for cover, the design's first hit is outside the reference's everywhere, including the joins and the feature's foot. Then screenshot; the user's eye finds what the check's region skipped.
+5. Where the reference is fused, hollow or AI-made, mark what you assumed. It is looks and clearance only, never a fit dimension.
+
 ## Print rules that have held
 
 - Every part gets a print pose in `print_layout.scad` with a flat face on the bed and no supports if at all possible. Ask what support material the printer has before designing a face that must be up.

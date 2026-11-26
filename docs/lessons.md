@@ -85,3 +85,51 @@ Two ways a download's peg prints with no bond, both invisible in the slicer prev
 - **Side-by-side mock-up rows beat abstract options.** For a design fork, put each variant in the same model as
   its own module call in a row beside the assembly (one viewer group), with print poses, so the user can compare
   and print one. Keep the variants as switches afterwards rather than deleting them.
+
+## Shaping a part against a reference mesh (2026-11-26, Smokescreen spoiler fin on the Datsun rear window)
+
+Four rounds to get one small fin right. What went wrong each time, and what fixed it:
+
+1. **Ask what "right" means before measuring: match, sit flush, or cover.** I spent two rounds matching the mesh
+   spoiler's top surface to 0.05 mm while the user wanted the new part to *completely cover* the old one. A part
+   that replaces a feature on the reference should be an envelope of it (grown by a named margin, `fin_cover`),
+   and the test is "does any of the reference show through", not "how close are the surfaces". A part that sits
+   beside the reference (the window panes against the pillars) should be flush: fit it. Say which in the notes.
+2. **Vertex height maps lie on flat faces.** Binning the mesh's vertices into a grid and taking max z is quick,
+   but large flat triangles have no vertices inside them, so cells come back empty or low. It found the spoiler's
+   rough extent and nothing better. Ray casts give the surface itself.
+3. **Ray-cast sections from three directions, not just from above.** From above I saw the spoiler's top edge at
+   x 16.1; rays from the side showed it bulging to 16.93 below that edge, and rays from behind gave the trailing
+   edge's thickness (2.1, I had guessed 1.0) and the underside. A feature's silhouette from one direction is not
+   its size. Cast along each axis the part is seen from, at a row of heights.
+4. **Fit a placement, don't drag it.** The user could not seat the panes with the gizmo. Sampling the crest of
+   both rear pillars and least-squares fitting the pane's face to it (one angle, one height, front end held)
+   gave 17.75 degrees and 0.57 lower, rms 0.11 mm, left and right agreeing to 0.07. Hold fixed whatever is
+   genuinely constrained (here the end that butts the roof) so the fit has few unknowns.
+5. **Fix the seat before shaping anything that hangs off it.** The fin was tuned at the old 15-degree seat and had
+   to be redone when the panes moved. Geometry transcribed from the reference into a part's own frame is tied to
+   that part's placement: write the placement in the comment beside the numbers.
+6. **A check that passes may not be looking where the problem is.** My first "0 uncovered" run started its rays
+   1 mm behind the foot of the ramp, exactly past the strip that was still showing; the user's eye (and a
+   screenshot) caught it. The cause was a flipped normal in the cut-off. After any pass: screenshot, and make the
+   check's region include the joins and edges, not just the middle.
+7. **Where the reference is fused or hollow, it has no answer.** The AI mesh fuses the spoiler into the pillar
+   and has no rear glass at all. Under the wing I had to assume the pillar carries on the pane's face; that is a
+   guess and is marked as one. Don't read a seat or a clearance off a region the mesh invented.
+8. **The user's annotations gave the outline, their words gave the goal.** Pen strokes along an edge come back as
+   world points on the mesh (`hits`) and are a better plan outline than anything inferred; but "we're not as
+   thick" and "completely cover" were in the chat, not the notes. Read both before changing the model.
+
+How the probing was done (no tool for it yet, it was pasted into the viewer tab through the Chrome tools):
+`window.viewer.scene.scene` is the THREE scene and `window.viewer.three` is THREE. Find the reference mesh by
+traversing for the big mesh of its colour, then `new THREE.Raycaster()`, `set(origin, dir)`,
+`intersectObject(mesh)`: about 50 ms a ray on a 900k-triangle mesh with no BVH, so a few hundred rays per call.
+The same ray against the design's meshes gives the cover check (our first hit must be outside the reference's).
+Everything is already in world coordinates with scene placements applied, which a script on the STL would have
+to redo. Meshes carry no names; tell them apart by material colour and vertex count.
+Worth building: `window.viewer.probe({part, from, dir, grid})` and an `armenscad probe` / `armenscad cover A B`
+on top of it, so this stops being pasted JavaScript.
+Viewer caution: tool, selection and hidden-part state looked shared with the user's own tab (I saw their pen
+tool and hidden part in mine). Raycasts are harmless; don't change tools or visibility, and avoid moving the
+camera while they are annotating.
+`armenscad scene <m> move` is a delta; `set <id> at=... rot=...` is absolute. I doubled a placement finding out.
