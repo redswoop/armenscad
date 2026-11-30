@@ -3,6 +3,7 @@
 #   usage: tools/browse [DIR] [--no-open]
 # Ports: UI 5180 / API 3003 by default; the next free pair is used when those are busy, so two
 # workspaces can be open at once. PORT / UI_PORT override. Ctrl-C stops both servers.
+# HOST sets where the UI listens: HOST=auto is this box's Tailscale IP (loopback if tailscale is down).
 set -e
 dir="${1:-.}"; [ "${dir#--}" != "$dir" ] && dir="."
 root="$(cd "$dir" && pwd)"
@@ -12,7 +13,8 @@ ui="${UI_PORT:-5180}"; api="${PORT:-3003}"
 while busy "$ui" || busy "$api"; do ui=$((ui + 1)); api=$((api + 1)); done
 v="$here/viewer"   # (re)install when the lockfile is newer than the last install, so a pull that adds a dep just works
 if [ "$v/bun.lock" -nt "$v/node_modules/.installed" ]; then (cd "$v" && bun install && touch node_modules/.installed); fi
-url="http://127.0.0.1:$ui/"
+if [ "${HOST:-}" = auto ]; then HOST="$(tailscale ip -4 2>/dev/null | head -1)"; export HOST="${HOST:-127.0.0.1}"; fi
+case "${HOST:-}" in ""|0.0.0.0) url="http://127.0.0.1:$ui/" ;; *) url="http://$HOST:$ui/" ;; esac
 echo "scad viewer: $url  (workspace $root)"
 case " $* " in *" --no-open "*) ;; *) ( sleep 1.5; open "$url" 2>/dev/null || xdg-open "$url" 2>/dev/null || true ) & ;; esac
 cd "$here/viewer" && SCAD_ROOT="$root" UI_PORT="$ui" PORT="$api" exec bun run dev

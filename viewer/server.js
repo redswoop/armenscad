@@ -14,7 +14,7 @@ import { compactJson, moduleSources, loadModel, buildParts, pruneCache, setKey, 
 import { bunHost, checkOpenscad } from '../core/bun.ts';
 
 const PORT = parseInt(process.env.PORT ?? '3003', 10);
-const HOST = process.env.HOST ?? '127.0.0.1';   // the API is unauthenticated: HOST=0.0.0.0 to reach it from the LAN
+const HOST = '127.0.0.1';   // the API is unauthenticated: always loopback. Vite's proxy is the way in, and tools/notes finds it here
 const ROOT = path.resolve(process.env.SCAD_ROOT ?? path.join(import.meta.dir, '..'));
 const MAX_DEPTH = 3;
 const CACHE = path.join(import.meta.dir, '.cache');

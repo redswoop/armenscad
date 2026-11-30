@@ -57,7 +57,7 @@ The browser opens on the list of models in that folder; pick `examples/hinge_box
 
 ![The hinge_box example with a section cut and its parameter panel](docs/viewer.jpg)
 
-The viewer listens on localhost only. `HOST=0.0.0.0 armenscad browse .` opens it to your network; the API has no authentication, so do that only on a network you trust.
+The viewer listens on localhost only. `HOST=auto armenscad browse .` puts it on your Tailscale IP, and `HOST=0.0.0.0 armenscad browse .` opens it to your network; the API has no authentication, so do that only on a network you trust.
 
 ## Your own model
 
